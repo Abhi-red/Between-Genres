@@ -226,4 +226,95 @@ The baseline correctly predicts approximately **33.4%** of held-out assignments.
 
 The confusion matrix reveals a particularly important weakness: **the baseline never predicts indie**, so its recall for indie is zero. This illustrates why macro F1 and per-genre errors matter in addition to overall accuracy. Speechiness and energy capture useful differences, but two measurements and a shallow tree do not adequately distinguish all five labels. Overlapping genre assignments also limit exact-label evaluation.
 
-*This is a DSC 80 project at UC San Diego. The remaining report sections are being prepared.*
+## Final Model
+
+### Additional features and their rationale
+
+The final model retains speechiness and energy and adds **danceability, acousticness, instrumentalness, valence, and loudness**. These describe rhythmic suitability, acoustic production, vocal presence, musical positiveness, and sound intensity. Together they can distinguish recordings that have similar energy or speechiness but differ in other musical characteristics.
+
+I also engineer two features inside the model Pipeline:
+
+| Engineered feature | Definition | Reason for including it |
+| --- | --- | --- |
+| Energetic danceability | energy × danceability | Scores highly when a track combines intensity with rhythmic suitability for dancing. Neither characteristic alone describes that combination. |
+| Acoustic instrumentalness | acousticness × instrumentalness | Scores highly when a recording is both acoustic and likely to lack vocals, distinguishing that combination from acoustic vocal or electronic instrumental music. |
+
+These are interaction scores, not probabilities or rules defining a genre. They offer combined measurements for the axis-aligned splits made by decision trees. The final model uses **seven original quantitative features plus two engineered interactions**.
+
+I omit tempo because it is incomplete and focus on fully observed features. No additional observations are removed, and no categorical encoding or scaling is required. This preserves the baseline's exact training and testing observations.
+
+### Algorithm and hyperparameter selection
+
+The final classifier is a **random forest with 200 trees**. By combining randomized decision trees, a forest can capture nonlinear relationships while reducing the variability of an individual tree.
+
+A single `sklearn` Pipeline contains a `FunctionTransformer` that creates the two interaction features, followed by the random forest. I use **GridSearchCV with three-fold GroupKFold**, keeping assignments of the same track together within every fold. Hyperparameters are selected by **mean validation macro F1 on the training data**, not by the held-out test results.
+
+| Hyperparameter | Values searched | Purpose | Selected value |
+| --- | --- | --- | --- |
+| `max_depth` | 5, 10, None | Controls individual-tree complexity | None |
+| `min_samples_leaf` | 1, 5 | Controls minimum leaf size and regularization | 1 |
+| `max_features` | sqrt, 1.0 | Controls how many features are considered at a split | sqrt |
+
+The number of trees is fixed at 200 rather than tuned. The selected settings achieve **mean cross-validation macro F1 of 0.5869**. GridSearchCV then refits the selected Pipeline on the entire training set.
+
+### Improvement over the baseline
+
+Both models are evaluated on the same **998 held-out assignments from 965 unique tracks**.
+
+| Model | Test accuracy | Test macro F1 |
+| --- | ---: | ---: |
+| Baseline decision tree | 0.3337 | 0.2738 |
+| Final random forest | **0.6052** | **0.6024** |
+
+Accuracy improves by approximately **27.2 percentage points**, and macro F1 increases by **0.3286**. The final model correctly predicts approximately **60.5%** of held-out assignments. It also identifies indie tracks, which the baseline never predicted.
+
+The improvement reflects the complete change in inputs, engineered interactions, algorithm, and tuning. Without a separate ablation experiment, I cannot attribute it specifically to either interaction feature. Substantial mistakes remain, and tracks carrying multiple genre labels make exact-label evaluation imperfect.
+
+### What the final model confuses
+
+Rows below are recorded labels and columns are predicted labels.
+
+| Actual / Predicted | indie | r-n-b | hip-hop | electronic | soul |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| indie | 93 | 29 | 15 | 22 | 26 |
+| r-n-b | 21 | 124 | 26 | 19 | 19 |
+| hip-hop | 10 | 22 | 136 | 16 | 10 |
+| electronic | 19 | 20 | 20 | 143 | 9 |
+| soul | 27 | 29 | 17 | 18 | 108 |
+
+For example, 29 soul assignments are predicted as R&B, while 19 R&B assignments are predicted as soul. These mistakes are consistent with overlapping audio characteristics, although prediction errors alone do not establish why the genres overlap.
+
+## Fairness Analysis
+
+### Groups and evaluation metric
+
+I ask whether the final classifier performs worse on **explicit tracks (Group X)** than on **non-explicit tracks (Group Y)**, using the dataset's `explicit` flag. This examines performance across content groups, rather than demographic fairness or fairness in every broader sense.
+
+The metric is **accuracy**, the proportion of recorded genre assignments classified correctly within each group. It directly expresses the reliability of exact-label predictions for each content category. I use only the held-out observations and the final fitted model's fixed predictions.
+
+| Content group | Test assignments | Unique tracks | Accuracy |
+| --- | ---: | ---: | ---: |
+| Non-explicit | 854 | 824 | 0.593677 |
+| Explicit | 144 | 141 | 0.673611 |
+
+### Hypotheses and permutation test
+
+- **Null hypothesis:** Prediction correctness is exchangeable between explicit and non-explicit tracks; their accuracies are equal apart from sampling variation.
+- **Alternative hypothesis:** Accuracy is lower for explicit tracks.
+- **Test statistic:** Non-explicit accuracy minus explicit accuracy. Larger positive values favor the alternative.
+- **Significance level:** **0.05**.
+
+I perform **10,000 permutations**, shuffling the explicit-content flag at the **unique-track level** and assigning the shuffled flag to every recorded assignment of that track. This keeps repeated assignments together. The model, predictions, and correctness indicators remain fixed throughout; **the model is not retrained**.
+
+### Results and conclusion
+
+The observed accuracy gap is approximately **−0.0799**: explicit tracks have approximately **8.0 percentage points higher** accuracy in this test set. The one-sided permutation p-value is **0.968803**.
+
+At significance level 0.05, I **fail to reject the null hypothesis**. This test provides no evidence for the specified alternative that explicit tracks have lower accuracy. The observed difference is in the opposite direction.
+
+This does **not** prove equal performance, establish fairness in every sense, or demonstrate a statistically significant disadvantage for non-explicit tracks. The test was directional; reversing its direction after seeing the result would answer a different question.
+
+Different genre compositions between the content groups may contribute to the accuracy difference, so this comparison does not isolate an effect of explicit content. The groups also have different sample sizes, and tracks from the same artist may be dependent. These limitations qualify the group-performance interpretation.
+
+
+*Project for DSC 80 at UC San Diego.*
