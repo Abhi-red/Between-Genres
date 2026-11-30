@@ -167,4 +167,63 @@ This result helps explain one measurable distinction between these genres, but d
 
 The direction of the hypothesis was motivated by the exploratory plot, so this is exploratory evidence rather than an independent confirmation. Tracks from the same artist may also be dependent, even though each track occurs only once in the comparison. These limitations prevent treating the result as proof of a universal difference across all hip-hop and R&B music.
 
+## Framing a Prediction Problem
+
+### What is being predicted?
+
+I predict **`track_genre`** from computed audio features, restricted to **indie, R&B, hip-hop, electronic, and soul**. This is **multiclass classification**: the response is one of five categorical labels, rather than a numerical value or a binary outcome.
+
+Genre is the response because the project investigates how these styles differ and overlap in measurable sound characteristics. Classification extends that investigation by asking whether the measurements can predict a recorded label for an unseen track.
+
+Some tracks have several recorded genre assignments. The classifier still produces one label per observation, and evaluation compares that prediction with each assignment. A prediction can therefore be musically plausible while disagreeing with one of a track's recorded labels. The task measures agreement with this dataset, not an authoritative definition of genre.
+
+### Evaluation metric
+
+The primary metric is **macro F1**, the unweighted average of the five per-genre F1 scores. F1 combines precision—how often predictions of a genre are correct—with recall—how many of that genre's recorded assignments are identified.
+
+Macro averaging gives every genre equal weight. I choose it over accuracy alone because an overall correct-prediction rate can conceal poor performance for particular genres. I also report **accuracy** for an intuitive overall summary and inspect a **confusion matrix** to identify the labels being confused.
+
+### Information available at prediction time
+
+Prediction occurs **after a track's audio features have been computed, but before its genre label is supplied to the classifier**. Measurements such as speechiness, energy, danceability, acousticness, instrumentalness, valence, and loudness are therefore available inputs. The model is not processing raw audio or predicting a label before these measurements exist.
+
+I exclude genre tags, artist names, track names, and track IDs as predictors. IDs are used only to keep a track's repeated assignments together when splitting data. Preprocessing and hyperparameter selection use training data only; the baseline and final model are evaluated on the same held-out tracks.
+
+## Baseline Model
+
+### Model and features
+
+The baseline is a **decision-tree classifier with maximum depth 3**, fitted inside a single **`sklearn` Pipeline**. A shallow tree supplies a simple reference before adding features and model complexity.
+
+| Predictor | Feature type | Rationale | Processing |
+| --- | --- | --- | --- |
+| `speechiness` | Quantitative | Captures spoken-word content and differences in vocal delivery. | Used as provided |
+| `energy` | Quantitative | Captures perceived intensity and activity. | Used as provided |
+
+There are **two quantitative predictors, zero ordinal predictors, and zero nominal predictors**. Neither selected predictor has missing values in the analysis data. No categorical encoding or imputation is needed, and a decision tree does not require feature scaling.
+
+### Testing generalization
+
+A fixed-seed **GroupShuffleSplit** allocates approximately 80% of unique tracks to training and 20% to testing. Every assignment of a track remains on one side of the split.
+
+| Dataset | Track–genre assignments | Unique tracks |
+| --- | ---: | ---: |
+| Training | 3,989 | 3,859 |
+| Held-out testing | 998 | 965 |
+
+There are **zero shared track IDs** between training and testing. This prevents the model being evaluated on another copy of a track it has already seen. Artists may appear on both sides, so the evaluation concerns unseen tracks rather than necessarily unseen artists. The final model uses these same observations for a direct comparison.
+
+### Baseline performance
+
+For context, I compare the tree with a classifier that always predicts the most frequent training label. Both are evaluated on the same held-out assignments.
+
+| Model | Test accuracy | Test macro F1 |
+| --- | ---: | ---: |
+| Most-frequent-label reference | 0.1854 | 0.0626 |
+| Depth-3 decision tree | **0.3337** | **0.2738** |
+
+The baseline correctly predicts approximately **33.4%** of held-out assignments. It improves on the simple reference, but I would not consider it a good general-purpose genre classifier: it still misclassifies roughly two-thirds of assignments.
+
+The confusion matrix reveals a particularly important weakness: **the baseline never predicts indie**, so its recall for indie is zero. This illustrates why macro F1 and per-genre errors matter in addition to overall accuracy. Speechiness and energy capture useful differences, but two measurements and a shallow tree do not adequately distinguish all five labels. Overlapping genre assignments also limit exact-label evaluation.
+
 *This is a DSC 80 project at UC San Diego. The remaining report sections are being prepared.*
