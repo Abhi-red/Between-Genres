@@ -87,4 +87,47 @@ Grouping the cleaned assignments by genre gives the following summary. Each trac
 
 Hip-hop has the highest mean speechiness and danceability, electronic has the highest mean energy, and soul has the highest mean acousticness. These contrasts suggest that different combinations of audio features may help identify genre labels; the overlapping distributions also explain why group averages should not be treated as rules for individual songs.
 
+## Assessment of Missingness
+
+### Missing values and the analysis sample
+
+Tempo is the only column with missing values in the selected five genres: **1,015 of 4,987 track–genre assignments** lack a tempo measurement. The original dataset also has one K-pop observation missing its artist, album, and track names. Those metadata omissions fall outside this project's five-genre selection, and a single observation is insufficient to confidently identify their mechanisms.
+
+Repeated assignments complicate the tempo analysis: **50 tracks have tempo observed in one assignment and missing in another**. I randomly select one assignment per track using a fixed seed, without favoring observed measurements. This produces **4,824 unique tracks**, of which **974 (20.2%)** have missing tempo in the selected assignment.
+
+This sampling avoids treating repeated tracks as independent observations. The tests below describe this representative sample of assignments; tracks from the same artist may still be dependent.
+
+### Missingness dependency tests
+
+I compare the distributions of **popularity** and **energy** between the missing-tempo and observed-tempo groups.
+
+For each variable:
+
+- **Null hypothesis:** Its distribution is the same in the two groups.
+- **Alternative hypothesis:** Its distributions differ.
+- **Statistic:** The Kolmogorov–Smirnov (KS) statistic, the largest absolute difference between the empirical cumulative distribution functions. It is appropriate for these quantitative variables and captures distributional differences beyond the mean.
+- **Procedure:** 5,000 permutations, shuffling the comparison variable while keeping group sizes fixed.
+- **Significance level:** 0.05.
+
+| Comparison variable | Observed KS | Permutation p-value | Decision |
+| --- | ---: | ---: | --- |
+| Popularity | 0.027326 | 0.45211 | Fail to reject the null |
+| Energy | 0.192292 | 0.00020 | Reject the null |
+
+There is evidence that **tempo missingness is associated with energy**, while the popularity comparison provides **no evidence of an association** at the chosen significance level. The popularity result does not prove independence. The energy result argues against MCAR under the test assumptions, but cannot by itself establish MAR or rule out NMAR.
+
+<iframe src="assets/tempo-missingness-popularity.html" title="Interactive permutation distribution for the relationship between tempo missingness and popularity" width="100%" height="570" frameborder="0" loading="lazy"></iframe>
+
+The observed popularity KS statistic falls within the range of differences commonly produced by shuffling, consistent with its p-value of approximately 0.452. Consequently, this test does not establish a popularity difference between assignments with and without tempo.
+
+These results matter for the genre investigation because discarding every assignment with missing tempo could change the energy distribution of the retained sample. The predictive models therefore use fully observed audio features and omit tempo rather than removing these tracks.
+
+### Could tempo be NMAR?
+
+I regard tempo as **potentially NMAR**, but the available evidence does not establish its mechanism. A plausible explanation is that an estimation procedure struggles with unusually slow or fast underlying tempos: missingness would then depend on the missing value itself. This is a possible data-generating process, not a verified account of how the course dataset's missing values arose.
+
+Inconsistent tempo availability across assignments of the same track also suggests that recording or collection processes may contribute. **Extraction-confidence scores, collection-batch identifiers, retrieval-failure logs, and documentation of how missing values were introduced** would help distinguish these explanations.
+
+If such observed information explained missingness without additional dependence on the unobserved tempo, MAR could be a reasonable interpretation. Associations with observed variables alone do not prove that condition, and the permutation tests cannot confirm NMAR.
+
 *This is a DSC 80 project at UC San Diego. The remaining report sections are being prepared.*
