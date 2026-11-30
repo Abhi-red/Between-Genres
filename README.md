@@ -130,4 +130,41 @@ Inconsistent tempo availability across assignments of the same track also sugges
 
 If such observed information explained missingness without additional dependence on the unobserved tempo, MAR could be a reasonable interpretation. Associations with observed variables alone do not prove that condition, and the permutation tests cannot confirm NMAR.
 
+## Hypothesis Testing
+
+### Do hip-hop tracks have higher average speechiness than R&B tracks?
+
+The exploratory box plots suggest that hip-hop tracks tend to have higher speechiness than R&B tracks. I investigate this focused comparison to understand whether an audio measurement can help distinguish two of the genres in the broader project. This test concerns the music itself, not missingness.
+
+### Hypotheses and test design
+
+- **Null hypothesis:** Speechiness has the same distribution for the hip-hop and R&B comparison groups, implying equal population means.
+- **Alternative hypothesis:** Mean speechiness is higher for hip-hop than for R&B.
+- **Test statistic:** Mean hip-hop speechiness minus mean R&B speechiness.
+- **Significance level:** **0.05**, chosen as a conventional decision threshold before running the permutation test.
+
+The difference in means directly answers the question about average speechiness. A larger positive value supports the directional alternative, so the test uses the upper tail rather than both tails. I use a permutation test because, under the null's exchangeability assumption, shuffling speechiness measurements between groups generates a reference distribution without requiring a normal-distribution model.
+
+I retain one observation per track and restrict the comparison to tracks assigned to exactly one of hip-hop and R&B. No tracks in this selection carry both of these labels, so that restriction excludes none. After removing repeated assignments, the comparison contains **991 hip-hop tracks** and **1,000 R&B tracks**. Tracks may still carry another label outside this pair.
+
+### Results
+
+| Quantity | Value |
+| --- | ---: |
+| Mean hip-hop speechiness | 0.130327 |
+| Mean R&B speechiness | 0.089219 |
+| Observed difference in means | 0.041108 |
+| Number of permutations | 10,000 |
+| One-sided permutation p-value | Approximately 0.000100 |
+
+I shuffle the speechiness measurements while preserving the two group sizes and recompute the statistic for each shuffle. None of the 10,000 simulated differences is at least as large as the observed difference. A plus-one correction gives a Monte Carlo p-value of approximately **0.000100**, rather than claiming a p-value of zero.
+
+Because this p-value is below 0.05, I **reject the null hypothesis**. Under the test assumptions, this provides evidence that hip-hop tracks have higher average speechiness than R&B tracks in this comparison.
+
+### Interpretation and limitations
+
+This result helps explain one measurable distinction between these genres, but does not make speechiness a perfect genre identifier: their distributions still overlap. It does not establish that a genre label causes particular audio characteristics.
+
+The direction of the hypothesis was motivated by the exploratory plot, so this is exploratory evidence rather than an independent confirmation. Tracks from the same artist may also be dependent, even though each track occurs only once in the comparison. These limitations prevent treating the result as proof of a universal difference across all hip-hop and R&B music.
+
 *This is a DSC 80 project at UC San Diego. The remaining report sections are being prepared.*
