@@ -36,6 +36,8 @@ After removing repeated track–genre pairs, the selection contains **4,987 trac
 | `valence` | Musical positiveness, from 0 to 1; describes how positive a track sounds rather than a listener's actual mood. |
 | `loudness` | Overall loudness in decibels. |
 | `tempo` | Estimated beats per minute; its missing values are investigated in the missingness analysis. |
+| `popularity` | Spotify popularity score from 0 to 100, used as a comparison variable in the missingness tests. |
+| `explicit` | Boolean explicit-content flag, used to define the final-model fairness groups. |
 
 The project first explores these measurements and tests a focused genre comparison, then predicts genre labels from audio features. These features cannot capture all the cultural, historical, and musical meaning of genre: the goal is to understand useful patterns and their limitations.
 
@@ -121,6 +123,23 @@ There is evidence that **tempo missingness is associated with energy**, while th
 The observed popularity KS statistic falls within the range of differences commonly produced by shuffling, consistent with its p-value of approximately 0.452. Consequently, this test does not establish a popularity difference between assignments with and without tempo.
 
 These results matter for the genre investigation because discarding every assignment with missing tempo could change the energy distribution of the retained sample. The predictive models therefore use fully observed audio features and omit tempo rather than removing these tracks.
+
+
+### Other missing columns in the original source
+
+To address the Spotify-specific missingness requirement, I also check **artists, album_name, and track_name** in the full source data. All three are absent in the same single K-pop row, so they share a missingness indicator; these are not three independent pieces of evidence.
+
+For each field, the null is exchangeability of the missing-row position with respect to popularity, and the alternative is a difference in mean popularity. I use the **absolute difference in means**, with **alpha = 0.05**. Because exactly one row is missing, I enumerate every possible position for that indicator: this gives an **exact permutation test** rather than a simulated one.
+
+| Missing column | Missing rows | Absolute mean-popularity difference | Exact permutation p-value |
+| --- | ---: | ---: | ---: |
+| artists | 1 | 33.2388 | 0.20747 |
+| album_name | 1 | 33.2388 | 0.20747 |
+| track_name | 1 | 33.2388 | 0.20747 |
+
+I fail to reject each null. **MCAR is a provisional working description compatible with this comparison**, not a mechanism established by a single missing observation. MAR and NMAR cannot be reliably distinguished here; metadata-retrieval and ingestion logs would help assess a possible recording failure. This auxiliary row-level check covers the source data's missing fields without expanding the modeling task beyond the five selected genres.
+
+For **tempo**, the energy association argues against MCAR. MAR related to observed audio characteristics is a plausible working explanation, while NMAR remains possible for the reasons below. These working assessments do not claim that statistical tests uniquely identify the missingness process.
 
 ### Could tempo be NMAR?
 
