@@ -1,0 +1,10 @@
+---
+---
+@import "{{ site.theme }}";
+
+/* Keep wide report tables scrollable without widening the page. */
+#main_content { min-width: 0; }
+#main_content table { display: block; width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+#main_content th, #main_content td { vertical-align: top; }
+#main_content iframe { display: block; width: 100%; max-width: 100%; border: 0; }
+#main_content p, #main_content li { overflow-wrap: break-word; }
