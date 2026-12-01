@@ -65,13 +65,13 @@ The following is the first five rows of the cleaned selection, showing relevant 
 
 ### Univariate analysis
 
-<iframe src="assets/speechiness-distribution.html" title="Interactive histogram of speechiness across unique selected tracks" width="100%" height="570" frameborder="0" loading="lazy"></iframe>
+<iframe src="assets/speechiness-distribution.html?v=20261201-audit" title="Interactive histogram of speechiness across unique selected tracks" width="100%" height="570" frameborder="0" loading="lazy"></iframe>
 
 Most unique tracks have low speechiness: approximately **76.6% are below 0.1**, and the median is **0.051**. The smaller number of high values forms a right tail, showing that strong spoken-word characteristics are less common across this combined selection.
 
 ### Bivariate analysis
 
-<iframe src="assets/speechiness-by-genre.html" title="Interactive speechiness box plots for five genre labels" width="100%" height="570" frameborder="0" loading="lazy"></iframe>
+<iframe src="assets/speechiness-by-genre.html?v=20261201-audit" title="Interactive speechiness box plots for five genre labels" width="100%" height="570" frameborder="0" loading="lazy"></iframe>
 
 Hip-hop has the highest median speechiness, approximately **0.095**, compared with approximately **0.042–0.049** for the other genres. The distributions still overlap, so speechiness alone cannot reliably assign every song to its recorded genre.
 
@@ -118,7 +118,7 @@ For each variable:
 
 There is evidence that **tempo missingness is associated with energy**, while the popularity comparison provides **no evidence of an association** at the chosen significance level. The popularity result does not prove independence. The energy result argues against MCAR under the test assumptions, but cannot by itself establish MAR or rule out NMAR.
 
-<iframe src="assets/tempo-missingness-popularity.html" title="Interactive permutation distribution for the relationship between tempo missingness and popularity" width="100%" height="570" frameborder="0" loading="lazy"></iframe>
+<iframe src="assets/tempo-missingness-popularity.html?v=20261201-audit" title="Interactive permutation distribution for the relationship between tempo missingness and popularity" width="100%" height="570" frameborder="0" loading="lazy"></iframe>
 
 The observed popularity KS statistic falls within the range of differences commonly produced by shuffling, consistent with its p-value of approximately 0.452. Consequently, this test does not establish a popularity difference between assignments with and without tempo.
 
